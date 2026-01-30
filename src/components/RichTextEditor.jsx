@@ -3,7 +3,7 @@ import { useRef, useState, useEffect, useCallback } from "react";
 import Toolbar from "./Toolbar";
 import EditorContent from "./EditorContent";
 
-const RichTextEditor = ({ htmlData, setHtmlData }) => {
+const RichTextEditor = ({ htmlData, setHtmlData, hideTools }) => {
   const editorRef = useRef(null);
   const [history, setHistory] = useState([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
@@ -379,6 +379,7 @@ const RichTextEditor = ({ htmlData, setHtmlData }) => {
         isCodeView={isCodeView}
         handleUnlink={handleUnlink}
         insertHorizontalRule={insertHorizontalRule}
+        hideTools={hideTools}
       />
 
       {isCodeView ? (
@@ -402,29 +403,6 @@ const RichTextEditor = ({ htmlData, setHtmlData }) => {
         style={{ display: "none" }}
         onChange={handleFileSelect}
       />
-
-      <div className="flex justify-center mt-6 animate-fade-in-up">
-        {/* ... return code from getHTML logic is fine ... */}
-        <button
-          className="flex items-center gap-2 px-8 py-3.5 bg-gradient-to-r from-blue-500 to-purple-600 text-white border-0 rounded-lg text-base font-semibold cursor-pointer transition-all shadow-md relative overflow-hidden hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0"
-          onClick={() => {
-            const html = getHTML();
-            console.log("HTML Output:", html);
-            navigator.clipboard.writeText(html);
-            alert("HTML copied to clipboard!");
-          }}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-            />
-          </svg>
-          Copy HTML
-        </button>
-      </div>
     </div>
   );
 };
