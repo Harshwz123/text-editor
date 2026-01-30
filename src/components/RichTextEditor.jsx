@@ -15,19 +15,37 @@ const RichTextEditor = ({ htmlData, setHtmlData }) => {
   // Initialize editor with empty content or provided htmlData
   const selectionRange = useRef(null);
 
-  // Initialize editor with empty content or provided htmlData
+  const isFirstLoad = useRef(true);
+
   useEffect(() => {
-    if (editorRef.current) {
-      if (htmlData && !editorRef.current.innerHTML) {
-        editorRef.current.innerHTML = htmlData;
-      } else if (!editorRef.current.innerHTML) {
-        editorRef.current.innerHTML = "<p><br></p>";
-      }
-      // Initial save to history might not be needed if we want to start fresh or maybe yes
-      // editorRef.current.innerHTML is now set.
+    if (!editorRef.current) return;
+    if (isFirstLoad.current) {
+      editorRef.current.innerHTML = htmlData || "<p><br></p>";
       setHistory([editorRef.current.innerHTML]);
       setHistoryIndex(0);
+      isFirstLoad.current = false;
     }
+  }, []);
+
+  useEffect(() => {
+    if (!isCodeView && editorRef.current) {
+      if (editorRef.current.innerHTML !== htmlData) {
+        editorRef.current.innerHTML = htmlData;
+      }
+    }
+  }, [isCodeView, htmlData]);
+
+  useEffect(() => {
+    // if (editorRef.current) {
+    //   if (htmlData && !editorRef.current.innerHTML) {
+    //     editorRef.current.innerHTML = htmlData;
+    //   } else if (!editorRef.current.innerHTML) {
+    //     editorRef.current.innerHTML = "<p><br></p>";
+    //   }
+   
+    //   setHistory([editorRef.current.innerHTML]);
+    //   setHistoryIndex(0);
+    // }
 
     const checkSelection = () => {
       const selection = window.getSelection();
@@ -366,11 +384,8 @@ const RichTextEditor = ({ htmlData, setHtmlData }) => {
       {isCodeView ? (
         <textarea
           className="w-full h-full min-h-[500px] p-8 outline-none border border-gray-300 rounded-lg shadow-sm bg-gray-50 font-mono text-sm resize-y"
-          defaultValue={editorRef.current?.innerHTML || ""}
-          onChange={(e) => {
-            editorRef.current.innerHTML = e.target.value;
-            handleInput();
-          }}
+          value={htmlData}
+          onChange={(e) => setHtmlData(e.target.value)}
         />
       ) : (
         <EditorContent
