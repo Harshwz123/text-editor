@@ -1,7 +1,7 @@
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { useRef, useState, useEffect, useCallback } from "react";
 
-import Toolbar from './Toolbar';
-import EditorContent from './EditorContent';
+import Toolbar from "./Toolbar";
+import EditorContent from "./EditorContent";
 
 const RichTextEditor = ({ htmlData, setHtmlData }) => {
   const editorRef = useRef(null);
@@ -21,7 +21,7 @@ const RichTextEditor = ({ htmlData, setHtmlData }) => {
       if (htmlData && !editorRef.current.innerHTML) {
         editorRef.current.innerHTML = htmlData;
       } else if (!editorRef.current.innerHTML) {
-        editorRef.current.innerHTML = '<p><br></p>';
+        editorRef.current.innerHTML = "<p><br></p>";
       }
       // Initial save to history might not be needed if we want to start fresh or maybe yes
       // editorRef.current.innerHTML is now set.
@@ -31,7 +31,11 @@ const RichTextEditor = ({ htmlData, setHtmlData }) => {
 
     const checkSelection = () => {
       const selection = window.getSelection();
-      if (selection.rangeCount > 0 && editorRef.current && editorRef.current.contains(selection.anchorNode)) {
+      if (
+        selection.rangeCount > 0 &&
+        editorRef.current &&
+        editorRef.current.contains(selection.anchorNode)
+      ) {
         // Clone the range so it doesn't get mutated/invalidated easily
         selectionRange.current = selection.getRangeAt(0).cloneRange();
       }
@@ -39,43 +43,46 @@ const RichTextEditor = ({ htmlData, setHtmlData }) => {
 
     const editorElement = editorRef.current;
     if (editorElement) {
-      editorElement.addEventListener('mouseup', checkSelection);
-      editorElement.addEventListener('keyup', checkSelection);
-      editorElement.addEventListener('input', checkSelection);
+      editorElement.addEventListener("mouseup", checkSelection);
+      editorElement.addEventListener("keyup", checkSelection);
+      editorElement.addEventListener("input", checkSelection);
     }
 
-    document.addEventListener('selectionchange', checkSelection);
+    document.addEventListener("selectionchange", checkSelection);
 
     return () => {
       if (editorElement) {
-        editorElement.removeEventListener('mouseup', checkSelection);
-        editorElement.removeEventListener('keyup', checkSelection);
-        editorElement.removeEventListener('input', checkSelection);
+        editorElement.removeEventListener("mouseup", checkSelection);
+        editorElement.removeEventListener("keyup", checkSelection);
+        editorElement.removeEventListener("input", checkSelection);
       }
-      document.removeEventListener('selectionchange', checkSelection);
+      document.removeEventListener("selectionchange", checkSelection);
     };
   }, []);
 
   // Save to history for undo/redo
-  const saveToHistory = useCallback((content) => {
-    if (!isRecording) return;
+  const saveToHistory = useCallback(
+    (content) => {
+      if (!isRecording) return;
 
-    setHistory(prev => {
-      const newHistory = prev.slice(0, historyIndex + 1);
-      newHistory.push(content);
-      // Limit history to 50 items
-      if (newHistory.length > 50) {
-        newHistory.shift();
+      setHistory((prev) => {
+        const newHistory = prev.slice(0, historyIndex + 1);
+        newHistory.push(content);
+        // Limit history to 50 items
+        if (newHistory.length > 50) {
+          newHistory.shift();
+          return newHistory;
+        }
         return newHistory;
-      }
-      return newHistory;
-    });
+      });
 
-    setHistoryIndex(prev => {
-      const newIndex = Math.min(prev + 1, 49);
-      return newIndex;
-    });
-  }, [historyIndex, isRecording]);
+      setHistoryIndex((prev) => {
+        const newIndex = Math.min(prev + 1, 49);
+        return newIndex;
+      });
+    },
+    [historyIndex, isRecording],
+  );
 
   // Handle input changes
   const handleInput = useCallback(() => {
@@ -123,47 +130,65 @@ const RichTextEditor = ({ htmlData, setHtmlData }) => {
   }, [historyIndex, history, setHtmlData]);
 
   // Execute command helper
-  const executeCommand = useCallback((command, value = null) => {
-    if (editorRef.current) {
-      editorRef.current.focus();
-      // Restore selection if we have one and it's valid
-      if (selectionRange.current) {
-        const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(selectionRange.current);
+  const executeCommand = useCallback(
+    (command, value = null) => {
+      if (editorRef.current) {
+        editorRef.current.focus();
+
+        if (selectionRange.current) {
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(selectionRange.current);
+        }
       }
-    }
-    document.execCommand(command, false, value);
-    handleInput();
-  }, [handleInput]);
+      if (command === "fontSize") {
+        document.execCommand("fontSize", false, 7);
+        const editor = editorRef.current;
+        const fonts = editor.querySelectorAll('font[size="7"]');
+        fonts.forEach((font) => {
+          const span = document.createElement("span");
+          span.style.fontSize = value + "px";
+          span.innerHTML = font.innerHTML;
+          font.replaceWith(span);
+        });
+      } else {
+        document.execCommand(command, false, value);
+      }
+      handleInput();
+    },
+    [handleInput],
+  );
 
   // Format text wrapper
-  const formatText = useCallback((command, value = null) => {
-    console.log(command, value);
-    executeCommand(command, value);
-  }, [executeCommand]);
+  const formatText = useCallback(
+    (command, value = null) => {
+      console.log(command, value);
+      executeCommand(command, value);
+    },
+    [executeCommand],
+  );
 
   // Create link
   const createLink = useCallback(() => {
-    const url = prompt('Enter URL:');
+    const url = prompt("Enter URL:");
     if (url) {
-      executeCommand('createLink', url);
+      executeCommand("createLink", url);
     }
   }, [executeCommand]);
 
   // Insert horizontal rule
   const insertHorizontalRule = useCallback(() => {
-    executeCommand('insertHorizontalRule');
+    executeCommand("insertHorizontalRule");
   }, [executeCommand]);
 
   // Handle Unlink
   const handleUnlink = useCallback(() => {
-    executeCommand('unlink');
+    executeCommand("unlink");
   }, [executeCommand]);
 
   // Toggle Code View
   const toggleCodeView = useCallback(() => {
-    setIsCodeView(prev => !prev);
+    setIsCodeView((prev) => !prev);
   }, []);
 
   // Insert image from file
@@ -172,22 +197,24 @@ const RichTextEditor = ({ htmlData, setHtmlData }) => {
   }, []);
 
   // Handle file selection
-  const handleFileSelect = useCallback((e) => {
-    const file = e.target.files?.[0];
-    if (file && file.type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const img = document.createElement('img');
-        img.src = event.target.result;
-        img.style.maxWidth = '100%';
-        img.style.height = 'auto';
-        img.style.borderRadius = '8px';
-        img.style.margin = '10px 0';
+  const handleFileSelect = useCallback(
+    (e) => {
+      const file = e.target.files?.[0];
+      if (file && file.type.startsWith("image/")) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = document.createElement("img");
+          img.src = event.target.result;
+          img.style.maxWidth = "100%";
+          img.style.height = "auto";
+          img.style.borderRadius = "8px";
+          img.style.margin = "10px 0";
 
-        // Insert at cursor position if possible
-        if (document.activeElement === editorRef.current) {
-          const selection = window.getSelection();
-          if (selection.rangeCount > 0) {
+          // Use saved selection range to insert at cursor position
+          if (selectionRange.current) {
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(selectionRange.current);
             const range = selection.getRangeAt(0);
             range.deleteContents();
             range.insertNode(img);
@@ -196,44 +223,43 @@ const RichTextEditor = ({ htmlData, setHtmlData }) => {
             selection.removeAllRanges();
             selection.addRange(range);
           } else {
+            // Fallback if no saved range
             editorRef.current.appendChild(img);
           }
-        } else {
-          // Just append if focus lost
-          editorRef.current.appendChild(img);
-        }
-        handleInput();
-      };
-      reader.readAsDataURL(file);
-    }
-    e.target.value = '';
-  }, [handleInput]);
+          handleInput();
+        };
+        reader.readAsDataURL(file);
+      }
+      e.target.value = "";
+    },
+    [handleInput],
+  );
 
   // Insert image from URL
   const insertImageFromUrl = useCallback(() => {
-    const url = prompt('Enter image URL:');
+    const url = prompt("Enter image URL:");
     if (url) {
-      const img = document.createElement('img');
+      const img = document.createElement("img");
       img.src = url;
-      img.style.maxWidth = '100%';
-      img.style.height = 'auto';
-      img.style.borderRadius = '8px';
-      img.style.margin = '10px 0';
+      img.style.maxWidth = "100%";
+      img.style.height = "auto";
+      img.style.borderRadius = "8px";
+      img.style.margin = "10px 0";
 
-      if (document.activeElement === editorRef.current) {
+      // Use saved selection range to insert at cursor position
+      if (selectionRange.current) {
         const selection = window.getSelection();
-        if (selection.rangeCount > 0) {
-          const range = selection.getRangeAt(0);
-          range.deleteContents();
-          range.insertNode(img);
-          range.setStartAfter(img);
-          range.setEndAfter(img);
-          selection.removeAllRanges();
-          selection.addRange(range);
-        } else {
-          editorRef.current.appendChild(img);
-        }
+        selection.removeAllRanges();
+        selection.addRange(selectionRange.current);
+        const range = selection.getRangeAt(0);
+        range.deleteContents();
+        range.insertNode(img);
+        range.setStartAfter(img);
+        range.setEndAfter(img);
+        selection.removeAllRanges();
+        selection.addRange(range);
       } else {
+        // Fallback if no saved range
         editorRef.current.appendChild(img);
       }
       handleInput();
@@ -242,43 +268,46 @@ const RichTextEditor = ({ htmlData, setHtmlData }) => {
 
   // Insert video from URL
   const insertVideo = useCallback(() => {
-    const url = prompt('Enter video URL (YouTube, Vimeo):');
+    const url = prompt("Enter video URL (YouTube, Vimeo):");
     if (url) {
       let embedUrl = url;
-      if (url.includes('youtube.com') || url.includes('youtu.be')) {
-        const videoId = url.includes('youtu.be') ? url.split('/').pop() : new URL(url).searchParams.get('v');
+      if (url.includes("youtube.com") || url.includes("youtu.be")) {
+        const videoId = url.includes("youtu.be")
+          ? url.split("/").pop()
+          : new URL(url).searchParams.get("v");
         embedUrl = `https://www.youtube.com/embed/${videoId}`;
-      } else if (url.includes('vimeo.com')) {
-        const videoId = url.split('/').pop();
+      } else if (url.includes("vimeo.com")) {
+        const videoId = url.split("/").pop();
         embedUrl = `https://player.vimeo.com/video/${videoId}`;
       }
 
-      const iframe = document.createElement('iframe');
+      const iframe = document.createElement("iframe");
       iframe.src = embedUrl;
-      iframe.style.width = '100%';
-      iframe.style.height = '315px'; // standard height
-      iframe.style.border = 'none';
-      iframe.setAttribute('allowfullscreen', '');
+      iframe.style.width = "100%";
+      iframe.style.height = "315px"; // standard height
+      iframe.style.border = "none";
+      iframe.setAttribute("allowfullscreen", "");
 
-      const container = document.createElement('div');
-      container.className = 'video-container my-4 relative pb-[56.25%] h-0 overflow-hidden rounded-lg';
-      iframe.className = 'absolute top-0 left-0 w-full h-full';
+      const container = document.createElement("div");
+      container.className =
+        "video-container my-4 relative pb-[56.25%] h-0 overflow-hidden rounded-lg";
+      iframe.className = "absolute top-0 left-0 w-full h-full";
       container.appendChild(iframe);
 
-      if (document.activeElement === editorRef.current) {
+      // Use saved selection range to insert at cursor position
+      if (selectionRange.current) {
         const selection = window.getSelection();
-        if (selection.rangeCount > 0) {
-          const range = selection.getRangeAt(0);
-          range.deleteContents();
-          range.insertNode(container);
-          range.setStartAfter(container);
-          range.setEndAfter(container);
-          selection.removeAllRanges();
-          selection.addRange(range);
-        } else {
-          editorRef.current.appendChild(container); // Fallback
-        }
+        selection.removeAllRanges();
+        selection.addRange(selectionRange.current);
+        const range = selection.getRangeAt(0);
+        range.deleteContents();
+        range.insertNode(container);
+        range.setStartAfter(container);
+        range.setEndAfter(container);
+        selection.removeAllRanges();
+        selection.addRange(range);
       } else {
+        // Fallback if no saved range
         editorRef.current.appendChild(container);
       }
 
@@ -288,31 +317,33 @@ const RichTextEditor = ({ htmlData, setHtmlData }) => {
 
   // Get HTML output
   const getHTML = useCallback(() => {
-    return editorRef.current ? editorRef.current.innerHTML : '';
+    return editorRef.current ? editorRef.current.innerHTML : "";
   }, []);
 
   // Handle keyboard shortcuts
-  const handleKeyDown = useCallback((e) => {
-    if (e.ctrlKey || e.metaKey) {
-      if (e.key === 'z' && !e.shiftKey) {
-        e.preventDefault();
-        handleUndo();
-      } else if ((e.key === 'z' && e.shiftKey) || e.key === 'y') {
-        e.preventDefault();
-        handleRedo();
-      } else if (e.key === 'b') {
-        e.preventDefault();
-        formatText('bold');
-      } else if (e.key === 'i') {
-        e.preventDefault();
-        formatText('italic');
-      } else if (e.key === 'u') {
-        e.preventDefault();
-        formatText('underline');
+  const handleKeyDown = useCallback(
+    (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        if (e.key === "z" && !e.shiftKey) {
+          e.preventDefault();
+          handleUndo();
+        } else if ((e.key === "z" && e.shiftKey) || e.key === "y") {
+          e.preventDefault();
+          handleRedo();
+        } else if (e.key === "b") {
+          e.preventDefault();
+          formatText("bold");
+        } else if (e.key === "i") {
+          e.preventDefault();
+          formatText("italic");
+        } else if (e.key === "u") {
+          e.preventDefault();
+          formatText("underline");
+        }
       }
-    }
-  }, [handleUndo, handleRedo, formatText]);
-
+    },
+    [handleUndo, handleRedo, formatText],
+  );
 
   return (
     <div className="w-full max-w-6xl mx-auto">
@@ -335,7 +366,7 @@ const RichTextEditor = ({ htmlData, setHtmlData }) => {
       {isCodeView ? (
         <textarea
           className="w-full h-full min-h-[500px] p-8 outline-none border border-gray-300 rounded-lg shadow-sm bg-gray-50 font-mono text-sm resize-y"
-          defaultValue={editorRef.current?.innerHTML || ''}
+          defaultValue={editorRef.current?.innerHTML || ""}
           onChange={(e) => {
             editorRef.current.innerHTML = e.target.value;
             handleInput();
@@ -353,7 +384,7 @@ const RichTextEditor = ({ htmlData, setHtmlData }) => {
         ref={fileInputRef}
         type="file"
         accept="image/*"
-        style={{ display: 'none' }}
+        style={{ display: "none" }}
         onChange={handleFileSelect}
       />
 
@@ -363,20 +394,24 @@ const RichTextEditor = ({ htmlData, setHtmlData }) => {
           className="flex items-center gap-2 px-8 py-3.5 bg-gradient-to-r from-blue-500 to-purple-600 text-white border-0 rounded-lg text-base font-semibold cursor-pointer transition-all shadow-md relative overflow-hidden hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0"
           onClick={() => {
             const html = getHTML();
-            console.log('HTML Output:', html);
+            console.log("HTML Output:", html);
             navigator.clipboard.writeText(html);
-            alert('HTML copied to clipboard!');
+            alert("HTML copied to clipboard!");
           }}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+            />
           </svg>
           Copy HTML
         </button>
       </div>
     </div>
   );
-
 };
 
 export default RichTextEditor;
